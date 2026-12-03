@@ -10,3 +10,4 @@ dist
 /supabase/functions/
 .wrangler
 /.gemini/
+/supabase/
