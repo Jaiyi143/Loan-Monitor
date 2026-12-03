@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { KeyRound, Landmark } from "lucide-react";
+import { KeyRound, Landmark, Loader2 } from "lucide-react";
 import { PasswordForm } from "../components/PasswordForm";
 import { useAuth } from "../context/AuthContext";
 
@@ -18,7 +18,8 @@ export function ResetPassword() {
         </div>
 
         {authLoading ? (
-          <div className="ui-card p-6 text-center">
+          <div className="ui-card flex items-center justify-center gap-2.5 p-6 text-center">
+            <Loader2 className="h-4 w-4 animate-spin text-blue-900" aria-hidden="true" />
             <p role="status" className="text-sm text-slate-600">
               Checking reset link...
             </p>

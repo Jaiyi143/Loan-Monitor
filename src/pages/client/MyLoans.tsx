@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CalendarClock, CheckCircle2, ChevronRight, Wallet } from "lucide-react";
+import { PaymentQrSection } from "../../components/PaymentQrSection";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatInterestRate, formatPHP } from "../../lib/loanMath";
@@ -153,6 +154,8 @@ export function MyLoans() {
           })}
         </div>
       )}
+
+      <PaymentQrSection />
     </div>
   );
 }

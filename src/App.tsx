@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AuthTransitionScreen } from "./components/AuthTransitionScreen";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -16,11 +17,7 @@ import { Profile } from "./pages/client/Profile";
 function RootRedirect() {
   const { user, profile, loading } = useAuth();
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading...
-      </div>
-    );
+    return <AuthTransitionScreen title="Loan Monitor" message="Verifying session..." />;
   }
   if (!user || !profile) return <Navigate to="/login" replace />;
   return <Navigate to={profile.role === "admin" ? "/admin" : "/my-loans"} replace />;

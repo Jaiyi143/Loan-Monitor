@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { Eye, EyeOff, Landmark, Lock, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Landmark, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { AuthTransitionScreen } from "../components/AuthTransitionScreen";
+import { LegalModal, type LegalDocType } from "../components/LegalModal";
 import { useAuth } from "../context/AuthContext";
 import { normalizePhoneNumber } from "../lib/phoneNumber";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -14,15 +16,37 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
   const [resetMode, setResetMode] = useState(() => !createAccount && searchParams.get("reset") === "1");
   const [submitting, setSubmitting] = useState(false);
+  const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [authSubtext, setAuthSubtext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const emailOnly = createAccount || resetMode;
 
-  if (!resetMode && !loading && user && profile) {
+  if (!resetMode && !submitting && !loading && user && profile) {
     return <Navigate to={profile.role === "admin" ? "/admin" : "/my-loans"} replace />;
   }
+
+  const runSmoothTransition = async (
+    firstMsg: string,
+    firstSub: string,
+    secondMsg: string,
+    secondSub: string,
+    elapsedMs: number,
+  ) => {
+    const remaining = Math.max(0, 1000 - elapsedMs);
+    if (remaining === 0) return;
+    setAuthMessage(firstMsg);
+    setAuthSubtext(firstSub);
+    const half = Math.floor(remaining / 2);
+    await new Promise((r) => setTimeout(r, half));
+    setAuthMessage(secondMsg);
+    setAuthSubtext(secondSub);
+    await new Promise((r) => setTimeout(r, remaining - half));
+  };
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -36,6 +60,11 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
     }
 
     setSubmitting(true);
+    setAuthMessage("Authenticating...");
+    setAuthSubtext("Verifying your credentials...");
+    const startedAt = Date.now();
+    let succeeded = false;
+
     if (phoneNumber) {
       const { data, error: phoneError } = await supabase.functions.invoke<{ access_token: string; refresh_token: string }>(
         "phone-sign-in",
@@ -49,11 +78,25 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
       } else {
         const { error: authError } = await supabase.auth.setSession(data);
         if (authError) setError(authError.message);
+        else succeeded = true;
       }
     } else {
       const { error: authError } = await supabase.auth.signInWithPassword({ email: identifier, password });
       if (authError) setError(authError.message);
+      else succeeded = true;
     }
+
+    if (succeeded) {
+      await runSmoothTransition(
+        "Authenticated",
+        "Credentials verified",
+        "Loading your ledger...",
+        "Preparing your dashboard...",
+        Date.now() - startedAt,
+      );
+    }
+    setAuthMessage(null);
+    setAuthSubtext(null);
     setSubmitting(false);
   };
 
@@ -112,11 +155,25 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
 
   const submit = createAccount ? handleCreateAccount : resetMode ? handleReset : handleLogin;
   const actionLabel = createAccount ? "Create account" : resetMode ? "Send reset link" : "Sign in";
+  const submittingLabel = createAccount
+    ? "Creating account..."
+    : resetMode
+      ? "Sending reset link..."
+      : "Authenticating...";
+  const submittingSubtext = createAccount
+    ? "Registering your borrower profile..."
+    : resetMode
+      ? "Preparing your password reset email..."
+      : "Verifying credentials and loading your ledger...";
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md overflow-hidden ui-card shadow-sm">
-        <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-blue-900 to-amber-700" />
+        <div
+          className={`h-1 w-full bg-gradient-to-r from-slate-900 via-blue-900 to-amber-700 ${
+            submitting ? "animate-pulse" : ""
+          }`}
+        />
         <div className="p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
@@ -262,15 +319,72 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
               </div>
             )}
 
+            {createAccount && (
+              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedPolicy}
+                  onChange={(e) => setAcceptedPolicy(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                />
+                <span>
+                  I agree to the{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc("terms")}
+                    className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                  >
+                    Terms of Service
+                  </button>{" "}
+                  and{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc("privacy")}
+                    className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                  >
+                    Privacy Policy
+                  </button>{" "}
+                  for email and phone use.
+                </span>
+              </label>
+            )}
+
             <button
               type="submit"
               disabled={submitting || !isSupabaseConfigured}
               aria-busy={submitting}
               className="ui-btn-primary w-full py-2.5"
             >
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? "Please wait..." : actionLabel}</span>
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{submitting ? submittingLabel : actionLabel}</span>
             </button>
+
+            {!createAccount && !resetMode && (
+              <p className="text-center text-[11px] leading-relaxed text-slate-500">
+                By signing in with your email or phone, you agree to our{" "}
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc("terms")}
+                  className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                >
+                  Terms
+                </button>{" "}
+                and{" "}
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc("privacy")}
+                  className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                >
+                  Privacy Policy
+                </button>
+                .
+              </p>
+            )}
           </form>
 
           <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
@@ -310,6 +424,16 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
         <ShieldCheck className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
         <span>Encrypted session · Role-isolated ledger access</span>
       </div>
+
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
+
+      {submitting && (
+        <AuthTransitionScreen
+          title="Loan Monitor"
+          message={authMessage ?? submittingLabel}
+          subtext={authSubtext ?? submittingSubtext}
+        />
+      )}
     </div>
   );
 }

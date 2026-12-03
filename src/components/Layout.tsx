@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Landmark, LayoutDashboard, LogOut, Menu, ReceiptText, User, Users, X } from "lucide-react";
+import { Landmark, LayoutDashboard, Loader2, LogOut, Menu, ReceiptText, User, Users, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { AuthTransitionScreen } from "./AuthTransitionScreen";
 
 const ADMIN_LINKS = [
   { to: "/admin", label: "Dashboard", end: true, Icon: LayoutDashboard },
@@ -17,6 +18,22 @@ const CLIENT_LINKS = [
 export function Layout() {
   const { profile, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutStep, setSignOutStep] = useState("Signing out securely...");
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutStep("Signing out securely...");
+    try {
+      await new Promise((r) => setTimeout(r, 500));
+      setSignOutStep("Clearing session...");
+      await new Promise((r) => setTimeout(r, 500));
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const links = profile?.role === "admin" ? ADMIN_LINKS : CLIENT_LINKS;
   const homePath = profile?.role === "admin" ? "/admin" : "/my-loans";
@@ -70,11 +87,17 @@ export function Layout() {
             </div>
             <button
               type="button"
-              onClick={() => void signOut()}
+              onClick={() => void handleSignOut()}
+              disabled={signingOut}
+              aria-busy={signingOut}
               className="ui-btn-secondary py-1.5 px-3"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Sign out</span>
+              {signingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{signingOut ? "Signing out..." : "Sign out"}</span>
             </button>
           </div>
 
@@ -116,11 +139,17 @@ export function Layout() {
               </div>
               <button
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => void handleSignOut()}
+                disabled={signingOut}
+                aria-busy={signingOut}
                 className="ui-btn-secondary py-1.5 px-3"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Sign out</span>
+                {signingOut ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{signingOut ? "Signing out..." : "Sign out"}</span>
               </button>
             </div>
           </div>
@@ -130,6 +159,14 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
+      {signingOut && (
+        <AuthTransitionScreen
+          title="Loan Monitor"
+          message={signOutStep}
+          subtext="Closing active session and returning to sign in"
+        />
+      )}
     </div>
   );
 }

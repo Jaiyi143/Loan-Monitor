@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Banknote, CheckCircle2, Plus, Wallet } from "lucide-react";
+import { PaymentQrSection } from "../../components/PaymentQrSection";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatPHP } from "../../lib/loanMath";
@@ -190,6 +191,8 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
+
+      <PaymentQrSection compact />
     </div>
   );
 }

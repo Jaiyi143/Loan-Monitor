@@ -1,16 +1,13 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../types/database";
+import { AuthTransitionScreen } from "./AuthTransitionScreen";
 
 export function ProtectedRoute({ allow }: { allow?: UserRole }) {
   const { user, profile, loading, error, signOut } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading workspace...
-      </div>
-    );
+    return <AuthTransitionScreen title="Loan Monitor" message="Loading workspace..." />;
   }
 
   if (!user) {

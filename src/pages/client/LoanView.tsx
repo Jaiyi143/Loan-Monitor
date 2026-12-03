@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { PaymentsTable, ScheduleTable } from "../../components/LoanTables";
+import { PaymentQrSection } from "../../components/PaymentQrSection";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanDetail } from "../../hooks/useLoans";
 import { formatDate, formatInterestRate, formatPHP } from "../../lib/loanMath";
@@ -107,6 +108,8 @@ export function ClientLoanView() {
         <h2 className="text-base font-semibold text-slate-950">Payment History</h2>
         <PaymentsTable payments={payments} />
       </section>
+
+      <PaymentQrSection compact />
     </div>
   );
 }
