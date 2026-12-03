@@ -9,3 +9,4 @@ dist
 /supabase/**/*.sql
 /supabase/functions/
 .wrangler
+/.gemini/

@@ -18,16 +18,16 @@ export function ScheduleTable({
 }) {
   if (schedule.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
         No scheduled installments found.
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="ui-card overflow-x-auto">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
-        <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <thead className="bg-slate-50/90 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           <tr>
             <th className="px-4 py-3">#</th>
             <th className="px-4 py-3">Due date</th>
@@ -39,13 +39,19 @@ export function ScheduleTable({
         <tbody className="divide-y divide-slate-100">
           {schedule.map((row) => {
             const effectiveStatus = getEffectiveScheduleStatus(row.status, row.due_date);
+            const isOverdue = effectiveStatus === "overdue";
             return (
-              <tr key={row.id} className="hover:bg-slate-50/70">
+              <tr
+                key={row.id}
+                className={`transition-colors duration-150 ${
+                  isOverdue ? "bg-red-50/35 hover:bg-red-50/60" : "hover:bg-slate-50/80"
+                }`}
+              >
                 <td className="px-4 py-3 font-medium text-slate-900 tabular-nums">
                   {row.installment_number}
                 </td>
                 <td className="px-4 py-3 text-slate-700 tabular-nums">{formatDate(row.due_date)}</td>
-                <td className="px-4 py-3 text-right font-medium text-slate-900 tabular-nums">
+                <td className="px-4 py-3 text-right font-medium text-slate-950 tabular-nums">
                   {formatPHP(Number(row.amount_due))}
                 </td>
                 <td className="px-4 py-3">
@@ -57,12 +63,12 @@ export function ScheduleTable({
                       <button
                         type="button"
                         onClick={() => onSelectInstallment(row)}
-                        className="cursor-pointer rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-2xs transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
                       >
                         Record payment
                       </button>
                     ) : (
-                      <span className="text-xs text-slate-400">Settled</span>
+                      <span className="text-xs font-medium text-slate-400">Settled</span>
                     )}
                   </td>
                 )}
@@ -78,16 +84,16 @@ export function ScheduleTable({
 export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
   if (payments.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
         No payments recorded yet.
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="ui-card overflow-x-auto">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
-        <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <thead className="bg-slate-50/90 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           <tr>
             <th className="px-4 py-3">Paid on</th>
             <th className="px-4 py-3">Method</th>
@@ -97,11 +103,11 @@ export function PaymentsTable({ payments }: { payments: PaymentRow[] }) {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {payments.map((p) => (
-            <tr key={p.id} className="hover:bg-slate-50/70">
+            <tr key={p.id} className="transition-colors duration-150 hover:bg-slate-50/80">
               <td className="px-4 py-3 text-slate-700 tabular-nums">{formatDate(p.paid_on)}</td>
-              <td className="px-4 py-3 text-slate-700">{METHOD_LABELS[p.method]}</td>
+              <td className="px-4 py-3 font-medium text-slate-800">{METHOD_LABELS[p.method]}</td>
               <td className="px-4 py-3 text-slate-500">{p.reference || "—"}</td>
-              <td className="px-4 py-3 text-right font-medium text-emerald-700 tabular-nums">
+              <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">
                 {formatPHP(Number(p.amount))}
               </td>
             </tr>

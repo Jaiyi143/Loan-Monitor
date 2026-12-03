@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
@@ -36,19 +37,19 @@ export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
   };
 
   return (
-    <form
-      onSubmit={handleChangePassword}
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5"
-    >
-      <h2 className="text-base font-semibold text-slate-950">Change Password</h2>
+    <form onSubmit={handleChangePassword} className="ui-card space-y-4 p-5 sm:p-6">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-slate-950">Change Password</h2>
+      </div>
 
       {error && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
           {notice}
         </div>
       )}
@@ -65,7 +66,7 @@ export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="ui-input"
         />
       </div>
 
@@ -81,15 +82,11 @@ export function PasswordForm({ onSuccess }: { onSuccess?: () => void }) {
           required
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="ui-input"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-      >
+      <button type="submit" disabled={saving} aria-busy={saving} className="ui-btn-primary">
         {saving ? "Updating..." : "Update password"}
       </button>
     </form>

@@ -76,9 +76,14 @@ export function AdminLoanDetail() {
   };
 
   const handleDeleteLoan = async () => {
-    if (!loan || pendingAction || !window.confirm(
-      `Permanently delete the ${formatPHP(Number(loan.principal))} loan for ${loan.client_name}? Its schedule and recorded payments will also be deleted.`,
-    )) return;
+    if (
+      !loan ||
+      pendingAction ||
+      !window.confirm(
+        `Permanently delete the ${formatPHP(Number(loan.principal))} loan for ${loan.client_name}? Its schedule and recorded payments will also be deleted.`,
+      )
+    )
+      return;
 
     setActionError(null);
     setNotice(null);
@@ -96,7 +101,17 @@ export function AdminLoanDetail() {
   };
 
   if (loading) {
-    return <div className="text-sm text-slate-500">Loading loan details...</div>;
+    return (
+      <div className="space-y-4">
+        <div className="h-4 w-32 animate-pulse rounded bg-slate-200" />
+        <div className="h-8 w-56 animate-pulse rounded bg-slate-200" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="ui-card h-20 animate-pulse bg-slate-100" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (error || !loan) {
@@ -108,13 +123,16 @@ export function AdminLoanDetail() {
   }
 
   const openInstallments = schedule.filter((s) => s.status !== "paid");
+  const totalPayable = Number(loan.total_payable);
+  const totalPaid = Number(loan.total_paid);
+  const pct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
 
   return (
     <div className="space-y-6">
       <div>
         <Link
           to="/admin/loans"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to loans</span>
@@ -123,7 +141,7 @@ export function AdminLoanDetail() {
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-semibold tracking-tight text-slate-950">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
                 {loan.client_name}
               </h1>
               <StatusBadge status={loan.effective_status} />
@@ -143,7 +161,7 @@ export function AdminLoanDetail() {
               value={loan.status}
               disabled={pendingAction !== null}
               onChange={(e) => void handleStatusChange(e.target.value as LoanStatus)}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
             >
               <option value="active">Active</option>
               <option value="paid">Paid</option>
@@ -153,7 +171,8 @@ export function AdminLoanDetail() {
               type="button"
               onClick={() => void handleDeleteLoan()}
               disabled={pendingAction !== null}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-sm font-medium text-red-800 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-busy={pendingAction === "delete"}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-800 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               {pendingAction === "delete" ? "Deleting..." : "Delete loan"}
@@ -166,9 +185,9 @@ export function AdminLoanDetail() {
         <SummaryTile label="Principal" value={formatPHP(Number(loan.principal))} />
         <SummaryTile
           label={`Total Payable (${formatInterestRate(loan.interest_rate, loan.interest_rate_period)})`}
-          value={formatPHP(Number(loan.total_payable))}
+          value={formatPHP(totalPayable)}
         />
-        <SummaryTile label="Total Paid" value={formatPHP(Number(loan.total_paid))} tone="success" />
+        <SummaryTile label="Total Paid" value={formatPHP(totalPaid)} tone="success" />
         <SummaryTile
           label="Remaining Balance"
           value={formatPHP(Number(loan.remaining_balance))}
@@ -176,28 +195,38 @@ export function AdminLoanDetail() {
         />
       </div>
 
+      <div className="ui-card p-4 sm:p-5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold uppercase tracking-wider text-slate-500">Repayment Progress</span>
+          <span className="font-semibold text-slate-900 tabular-nums">{pct}% settled</span>
+        </div>
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
       {loan.notes && (
-        <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-          <span className="font-medium text-slate-900">Notes:</span> {loan.notes}
+        <div className="ui-card px-4 py-3 text-sm text-slate-700">
+          <span className="font-medium text-slate-950">Notes:</span> {loan.notes}
         </div>
       )}
 
       {notice && (
-        <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
           {notice}
         </div>
       )}
 
       {actionError && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {actionError}
         </div>
       )}
 
-      <form
-        onSubmit={handleRecordPayment}
-        className="rounded-lg border border-slate-200 bg-white p-5"
-      >
+      <form onSubmit={handleRecordPayment} className="ui-card p-5 sm:p-6">
         <h2 className="text-base font-semibold text-slate-950">Record Payment</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -213,7 +242,7 @@ export function AdminLoanDetail() {
                 const match = schedule.find((s) => s.id === nextId);
                 if (match && !amount) setAmount(String(match.amount_due));
               }}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="ui-input"
             >
               <option value="">General payment (oldest installments first)</option>
               {openInstallments.map((s) => (
@@ -236,7 +265,7 @@ export function AdminLoanDetail() {
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
+              className="ui-input tabular-nums"
             />
           </div>
 
@@ -250,7 +279,7 @@ export function AdminLoanDetail() {
               required
               value={paidOn}
               onChange={(e) => setPaidOn(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
+              className="ui-input tabular-nums"
             />
           </div>
 
@@ -262,7 +291,7 @@ export function AdminLoanDetail() {
               id="pay-method"
               value={method}
               onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="ui-input"
             >
               <option value="gcash">GCash</option>
               <option value="cash">Cash</option>
@@ -280,7 +309,7 @@ export function AdminLoanDetail() {
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="Receipt / Ref #"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="ui-input"
             />
           </div>
         </div>
@@ -289,7 +318,8 @@ export function AdminLoanDetail() {
           <button
             type="submit"
             disabled={pendingAction !== null}
-            className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            aria-busy={pendingAction === "payment"}
+            className="ui-btn-primary"
           >
             {pendingAction === "payment" ? "Recording..." : "Save payment"}
           </button>
@@ -325,9 +355,9 @@ function SummaryTile({
         ? "text-emerald-700"
         : "text-slate-950";
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1.5 text-xl font-semibold tabular-nums ${color}`}>{value}</div>
+    <div className="ui-card p-4 sm:p-5">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</div>
+      <div className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${color}`}>{value}</div>
     </div>
   );
 }

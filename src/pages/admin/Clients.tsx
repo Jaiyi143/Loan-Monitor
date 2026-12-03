@@ -1,5 +1,5 @@
 import { useDeferredValue, useState, type FormEvent } from "react";
-import { Pencil, UserPlus, X } from "lucide-react";
+import { Pencil, Search, UserPlus, X } from "lucide-react";
 import { useClients } from "../../hooks/useLoans";
 import { supabase } from "../../lib/supabase";
 import type { Profile } from "../../types/database";
@@ -92,8 +92,8 @@ export function Clients() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-950">Clients</h1>
-          <p className="text-sm text-slate-600">Manage borrower accounts created by you.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Clients</h1>
+          <p className="mt-0.5 text-sm text-slate-600">Manage borrower accounts created by you.</p>
         </div>
         <button
           type="button"
@@ -101,30 +101,30 @@ export function Clients() {
             setShowAdd((prev) => !prev);
             setFormError(null);
           }}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className={showAdd ? "ui-btn-secondary" : "ui-btn-primary"}
         >
-          {showAdd ? <X className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+          {showAdd ? <X className="h-4 w-4" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
           <span>{showAdd ? "Cancel" : "Add client"}</span>
         </button>
       </div>
 
       {notice && (
-        <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
           {notice}
         </div>
       )}
 
       {(error || formError) && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {formError ?? error}
         </div>
       )}
 
       {showAdd && (
-        <form
-          onSubmit={handleCreateClient}
-          className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2"
-        >
+        <form onSubmit={handleCreateClient} className="ui-card grid gap-4 p-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <h2 className="text-base font-semibold text-slate-950">New Borrower Account</h2>
+          </div>
           <div>
             <label htmlFor="client-name" className="block text-sm font-medium text-slate-800">
               Full name
@@ -134,7 +134,7 @@ export function Clients() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="ui-input"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export function Clients() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="ui-input"
             />
           </div>
           <div>
@@ -159,7 +159,7 @@ export function Clients() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="09XX XXX XXXX"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="ui-input tabular-nums"
             />
           </div>
           <div>
@@ -173,15 +173,11 @@ export function Clients() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="ui-input"
             />
           </div>
           <div className="flex justify-end sm:col-span-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
+            <button type="submit" disabled={saving} aria-busy={saving} className="ui-btn-primary">
               {saving ? "Creating..." : "Create client account"}
             </button>
           </div>
@@ -191,14 +187,14 @@ export function Clients() {
       {editing && (
         <form
           onSubmit={handleSaveEdit}
-          className="grid gap-4 rounded-lg border border-blue-200 bg-blue-50/40 p-5 sm:grid-cols-2"
+          className="grid gap-4 rounded-xl border border-blue-200 bg-blue-50/40 p-5 shadow-xs sm:grid-cols-2"
         >
           <div className="flex items-center justify-between sm:col-span-2">
             <h2 className="text-sm font-semibold text-slate-950">Edit {editing.email}</h2>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="cursor-pointer text-xs text-slate-600 hover:underline"
+              className="cursor-pointer text-xs font-medium text-slate-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
             >
               Close
             </button>
@@ -212,7 +208,7 @@ export function Clients() {
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="ui-input"
             />
           </div>
           <div>
@@ -223,47 +219,49 @@ export function Clients() {
               id="edit-phone"
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="ui-input tabular-nums"
             />
           </div>
           <div className="flex justify-end sm:col-span-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
+            <button type="submit" disabled={saving} aria-busy={saving} className="ui-btn-primary">
               {saving ? "Saving..." : "Save changes"}
             </button>
           </div>
         </form>
       )}
 
-      <div>
+      <div className="relative max-w-sm">
         <label htmlFor="client-search" className="sr-only">
           Search clients
         </label>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input
           id="client-search"
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name, email, or phone..."
-          className="w-full max-w-sm rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-950 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
         />
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading clients...
+        <div className="ui-card divide-y divide-slate-100 p-4">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="flex items-center justify-between py-3">
+              <div className="h-4 w-40 animate-pulse rounded bg-slate-200" />
+              <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
+            </div>
+          ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           No clients match your search.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="ui-card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="bg-slate-50/90 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Email</th>
@@ -273,8 +271,8 @@ export function Clients() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((client) => (
-                <tr key={client.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-medium text-slate-900">{client.full_name}</td>
+                <tr key={client.id} className="transition-colors duration-150 hover:bg-slate-50/80">
+                  <td className="px-4 py-3 font-medium text-slate-950">{client.full_name}</td>
                   <td className="px-4 py-3 text-slate-600">{client.email}</td>
                   <td className="px-4 py-3 text-slate-600 tabular-nums">{client.phone || "—"}</td>
                   <td className="px-4 py-3 text-right">
@@ -285,7 +283,7 @@ export function Clients() {
                         setEditName(client.full_name);
                         setEditPhone(client.phone ?? "");
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Edit</span>

@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Landmark, LogOut, Menu, X } from "lucide-react";
+import { Landmark, LayoutDashboard, LogOut, Menu, ReceiptText, User, Users, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const ADMIN_LINKS = [
-  { to: "/admin", label: "Dashboard", end: true },
-  { to: "/admin/clients", label: "Clients", end: false },
-  { to: "/admin/loans", label: "Loans", end: false },
+  { to: "/admin", label: "Dashboard", end: true, Icon: LayoutDashboard },
+  { to: "/admin/clients", label: "Clients", end: false, Icon: Users },
+  { to: "/admin/loans", label: "Loans", end: false, Icon: ReceiptText },
 ];
 
 const CLIENT_LINKS = [
-  { to: "/my-loans", label: "My Loans", end: false },
-  { to: "/profile", label: "Profile", end: true },
+  { to: "/my-loans", label: "My Loans", end: false, Icon: ReceiptText },
+  { to: "/profile", label: "Profile", end: true, Icon: User },
 ];
 
 export function Layout() {
@@ -20,51 +20,58 @@ export function Layout() {
 
   const links = profile?.role === "admin" ? ADMIN_LINKS : CLIENT_LINKS;
   const homePath = profile?.role === "admin" ? "/admin" : "/my-loans";
+  const roleLabel = profile?.role === "admin" ? "Lender Admin" : "Borrower";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-canvas text-slate-950 flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="h-0.5 w-full bg-gradient-to-r from-slate-900 via-blue-900 to-amber-700" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-7">
             <NavLink
               to={homePath}
-              className="flex items-center gap-2 font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="flex items-center gap-2.5 font-semibold text-slate-950 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
                 <Landmark className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="tracking-tight">Loan Monitor</span>
+              <span className="tracking-tight text-base">Loan Monitor</span>
             </NavLink>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-              {links.map((item) => (
+              {links.map(({ to, label, end, Icon }) => (
                 <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
+                  key={to}
+                  to={to}
+                  end={end}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 ${
                       isActive
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
                     }`
                   }
                 >
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
                 </NavLink>
               ))}
             </nav>
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
-            <div className="text-right">
-              <div className="text-sm font-medium text-slate-900">{profile?.full_name}</div>
-              <div className="text-xs uppercase tracking-wide text-slate-500">{profile?.role}</div>
+            <div className="flex items-center gap-2.5 border-r border-slate-200 pr-3">
+              <div className="text-right">
+                <div className="text-sm font-medium text-slate-900 leading-tight">{profile?.full_name}</div>
+                <div className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  {roleLabel}
+                </div>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="ui-btn-secondary py-1.5 px-3"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Sign out</span>
@@ -76,40 +83,41 @@ export function Layout() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 md:hidden"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 md:hidden"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
 
         {mobileOpen && (
           <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
-              {links.map((item) => (
+              {links.map(({ to, label, end, Icon }) => (
                 <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
+                  key={to}
+                  to={to}
+                  end={end}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-2.5 text-sm font-medium ${
+                    `inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${
                       isActive ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
                     }`
                   }
                 >
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
                 </NavLink>
               ))}
             </nav>
             <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
               <div>
                 <div className="text-sm font-medium text-slate-900">{profile?.full_name}</div>
-                <div className="text-xs uppercase text-slate-500">{profile?.role}</div>
+                <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{roleLabel}</div>
               </div>
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="ui-btn-secondary py-1.5 px-3"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>Sign out</span>
@@ -119,7 +127,7 @@ export function Layout() {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
     </div>

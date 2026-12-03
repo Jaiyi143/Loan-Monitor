@@ -3,11 +3,18 @@
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --color-primary: #0F172A;
+  --color-on-primary: #FFFFFF;
   --color-secondary: #1E3A8A;
+  --color-on-secondary: #FFFFFF;
   --color-accent: #A16207;
+  --color-on-accent: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-canvas: #F8FAFC;
+  --color-muted: #E8ECF1;
+  --color-muted-foreground: #475569;
   --color-border: #E2E8F0;
+  --color-destructive: #DC2626;
+  --color-ring: #0F172A;
 }
 
 @layer base {
@@ -15,10 +22,30 @@
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: #020617;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .ui-card {
+    @apply rounded-xl border border-slate-200/90 bg-white shadow-xs;
+  }
+
+  .ui-input {
+    @apply mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 transition-colors duration-150 focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+  }
+
+  .ui-btn-primary {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors duration-150 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ui-btn-secondary {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-xs transition-colors duration-150 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 }
 

@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Plus } from "lucide-react";
+import { Download, Plus, Search } from "lucide-react";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatInterestRate, formatPHP, toCsv } from "../../lib/loanMath";
@@ -72,23 +72,20 @@ export function AdminLoans() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-950">All Loans</h1>
-          <p className="text-sm text-slate-600">Filter by status, inspect details, or export CSV.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">All Loans</h1>
+          <p className="mt-0.5 text-sm text-slate-600">Filter by status, inspect details, or export CSV.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={visible.length === 0}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-btn-secondary"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>Export CSV</span>
           </button>
-          <Link
-            to="/admin/loans/new"
-            className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
+          <Link to="/admin/loans/new" className="ui-btn-primary">
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>New loan</span>
           </Link>
@@ -96,51 +93,68 @@ export function AdminLoans() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Status filter">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setStatusFilter(f.value)}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
-                statusFilter === f.value
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+          {FILTERS.map((f) => {
+            const count =
+              f.value === "all"
+                ? loans.length
+                : loans.filter((l) => l.effective_status === f.value).length;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setStatusFilter(f.value)}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
+                  statusFilter === f.value
+                    ? "bg-slate-900 text-white shadow-2xs"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {f.label}{" "}
+                <span className={`tabular-nums ${statusFilter === f.value ? "text-slate-300" : "text-slate-400"}`}>
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <input
-          type="search"
-          aria-label="Filter loans by client"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search client..."
-          className="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
-        />
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Filter loans by client"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search client..."
+            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-950 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
+          />
+        </div>
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading loans...
+        <div className="ui-card divide-y divide-slate-100 p-4">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="flex items-center justify-between py-3">
+              <div className="h-4 w-40 animate-pulse rounded bg-slate-200" />
+              <div className="h-4 w-24 animate-pulse rounded bg-slate-100" />
+            </div>
+          ))}
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           No loans match this filter.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="ui-card overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="bg-slate-50/90 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-4 py-3">Client</th>
                 <th className="px-4 py-3 text-right">Principal</th>
@@ -153,9 +167,12 @@ export function AdminLoans() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {visible.map((loan) => (
-                <tr key={loan.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    <Link to={`/admin/loans/${loan.id}`} className="hover:underline">
+                <tr key={loan.id} className="transition-colors duration-150 hover:bg-slate-50/80">
+                  <td className="px-4 py-3 font-medium text-slate-950">
+                    <Link
+                      to={`/admin/loans/${loan.id}`}
+                      className="hover:text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                    >
                       {loan.client_name}
                     </Link>
                     <div className="text-xs font-normal text-slate-500">
@@ -171,7 +188,7 @@ export function AdminLoans() {
                   <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
                     {formatPHP(Number(loan.total_paid))}
                   </td>
-                  <td className="px-4 py-3 text-right font-medium text-slate-950 tabular-nums">
+                  <td className="px-4 py-3 text-right font-semibold text-slate-950 tabular-nums">
                     {formatPHP(Number(loan.remaining_balance))}
                   </td>
                   <td className="px-4 py-3 text-slate-700 tabular-nums">

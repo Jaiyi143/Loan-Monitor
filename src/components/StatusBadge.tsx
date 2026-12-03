@@ -6,12 +6,12 @@ type AnyStatus = EffectiveLoanStatus | ScheduleStatus;
 const STYLES: Record<AnyStatus, { label: string; classes: string; Icon: typeof CheckCircle2 }> = {
   paid: {
     label: "Paid",
-    classes: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    classes: "bg-emerald-50 text-emerald-800 border-emerald-200/90",
     Icon: CheckCircle2,
   },
   active: {
     label: "Active",
-    classes: "bg-blue-50 text-blue-900 border-blue-200",
+    classes: "bg-blue-50 text-blue-900 border-blue-200/90",
     Icon: CircleDot,
   },
   pending: {
@@ -21,12 +21,12 @@ const STYLES: Record<AnyStatus, { label: string; classes: string; Icon: typeof C
   },
   partial: {
     label: "Partial",
-    classes: "bg-amber-50 text-amber-800 border-amber-200",
+    classes: "bg-amber-50 text-amber-800 border-amber-200/90",
     Icon: CircleDot,
   },
   overdue: {
     label: "Overdue",
-    classes: "bg-red-50 text-red-800 border-red-200",
+    classes: "bg-red-50 text-red-800 border-red-200/90",
     Icon: AlertCircle,
   },
   defaulted: {

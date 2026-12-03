@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { Landmark, Lock } from "lucide-react";
+import { Eye, EyeOff, Landmark, Lock, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { normalizePhoneNumber } from "../lib/phoneNumber";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -13,6 +13,7 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [resetMode, setResetMode] = useState(() => !createAccount && searchParams.get("reset") === "1");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,158 +114,201 @@ export function Login({ createAccount = false }: { createAccount?: boolean }) {
   const actionLabel = createAccount ? "Create account" : resetMode ? "Send reset link" : "Sign in";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-900 text-white">
-            <Landmark className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-950">
-              {createAccount ? "Create a borrower account" : "Loan Monitor"}
-            </h1>
-            {!createAccount && <p className="text-xs text-slate-500">Private lending &amp; borrower portal</p>}
-          </div>
-        </div>
-
-        {!isSupabaseConfigured && (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
-          >
-            Missing <code>VITE_SUPABASE_URL</code> or <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> in
-            your environment. Copy <code>.env.example</code> to <code>.env</code> to connect.
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-          >
-            {error}
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
-          >
-            {notice}
-          </div>
-        )}
-
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          {createAccount && (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md overflow-hidden ui-card shadow-sm">
+        <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-blue-900 to-amber-700" />
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
+              <Landmark className="h-5 w-5" aria-hidden="true" />
+            </span>
             <div>
-              <label htmlFor="full-name" className="block text-sm font-medium text-slate-800">
-                Full name
-              </label>
-              <input
-                id="full-name"
-                type="text"
-                required
-                maxLength={120}
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
-              />
-            </div>
-          )}
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-800">
-              {emailOnly ? "Email address" : "Email or phone number"}
-            </label>
-            <input
-              id="email"
-              type={emailOnly ? "email" : "text"}
-              required
-              autoComplete={emailOnly ? "email" : "username"}
-              autoCapitalize="none"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
-            />
-          </div>
-
-          {createAccount && (
-            <div>
-              <label htmlFor="signup-phone" className="block text-sm font-medium text-slate-800">
-                Phone number
-              </label>
-              <input
-                id="signup-phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                aria-describedby="signup-phone-hint"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
-              />
-              <p id="signup-phone-hint" className="mt-1 text-xs text-slate-600">
-                Use a Philippine mobile number or include your country code.
+              <h1 className="text-lg font-semibold tracking-tight text-slate-950">
+                {createAccount ? "Create a borrower account" : "Loan Monitor"}
+              </h1>
+              <p className="text-xs text-slate-500">
+                {createAccount
+                  ? "Register to track your loan schedule and balances"
+                  : resetMode
+                    ? "Reset your portal password via email"
+                    : "Private lending & borrower portal"}
               </p>
             </div>
-          )}
+          </div>
 
-          {!resetMode && (
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-800">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete={createAccount ? "new-password" : "current-password"}
-                minLength={createAccount ? 8 : undefined}
-                aria-describedby={createAccount ? "signup-password-hint" : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
-              />
-              {createAccount && <p id="signup-password-hint" className="mt-1 text-xs text-slate-600">Use at least 8 characters.</p>}
+          {!isSupabaseConfigured && (
+            <div
+              role="alert"
+              className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+            >
+              Missing <code>VITE_SUPABASE_URL</code> or <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> in
+              your environment. Copy <code>.env.example</code> to <code>.env</code> to connect.
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting || !isSupabaseConfigured}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Lock className="h-4 w-4" aria-hidden="true" />
-            <span>{submitting ? "Please wait..." : actionLabel}</span>
-          </button>
-        </form>
-
-        <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-          {createAccount ? (
-            <Link to="/login" className="font-medium text-blue-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-              Back to sign in
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setResetMode((prev) => !prev);
-                setError(null);
-                setNotice(null);
-              }}
-              className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
             >
-              {resetMode ? "Back to sign in" : "Forgot password?"}
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div
+              role="status"
+              className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
+            >
+              {notice}
+            </div>
+          )}
+
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {createAccount && (
+              <div>
+                <label htmlFor="full-name" className="block text-sm font-medium text-slate-800">
+                  Full name
+                </label>
+                <input
+                  id="full-name"
+                  type="text"
+                  required
+                  maxLength={120}
+                  autoComplete="name"
+                  placeholder="Juan Dela Cruz"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="ui-input"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-slate-800">
+                {emailOnly ? "Email address" : "Email or phone number"}
+              </label>
+              <input
+                id="email"
+                type={emailOnly ? "email" : "text"}
+                required
+                autoComplete={emailOnly ? "email" : "username"}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={emailOnly ? "you@example.com" : "you@example.com or 0917 123 4567"}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="ui-input"
+              />
+            </div>
+
+            {createAccount && (
+              <div>
+                <label htmlFor="signup-phone" className="block text-sm font-medium text-slate-800">
+                  Phone number
+                </label>
+                <input
+                  id="signup-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  aria-describedby="signup-phone-hint"
+                  placeholder="0917 123 4567"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="ui-input tabular-nums"
+                />
+                <p id="signup-phone-hint" className="mt-1.5 text-xs text-slate-500">
+                  Use a Philippine mobile number or include your country code.
+                </p>
+              </div>
+            )}
+
+            {!resetMode && (
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-slate-800">
+                  Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete={createAccount ? "new-password" : "current-password"}
+                    minLength={createAccount ? 8 : undefined}
+                    aria-describedby={createAccount ? "signup-password-hint" : undefined}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-10 text-sm text-slate-950 transition-colors duration-150 focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3 text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-r-lg"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {createAccount && (
+                  <p id="signup-password-hint" className="mt-1.5 text-xs text-slate-500">
+                    Use at least 8 characters.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || !isSupabaseConfigured}
+              aria-busy={submitting}
+              className="ui-btn-primary w-full py-2.5"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>{submitting ? "Please wait..." : actionLabel}</span>
             </button>
-          )}
-          {!createAccount && !resetMode && (
-            <Link to="/signup" className="font-medium text-blue-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
-              Create account
-            </Link>
-          )}
+          </form>
+
+          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
+            {createAccount ? (
+              <Link
+                to="/login"
+                className="font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+              >
+                Back to sign in
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode((prev) => !prev);
+                  setError(null);
+                  setNotice(null);
+                }}
+                className="cursor-pointer font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+              >
+                {resetMode ? "Back to sign in" : "Forgot password?"}
+              </button>
+            )}
+            {!createAccount && !resetMode && (
+              <Link
+                to="/signup"
+                className="font-medium text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+              >
+                Create account
+              </Link>
+            )}
+          </div>
         </div>
+      </div>
+
+      <div className="mt-5 flex items-center gap-1.5 text-xs text-slate-500">
+        <ShieldCheck className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+        <span>Encrypted session · Role-isolated ledger access</span>
       </div>
     </div>
   );
