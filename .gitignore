@@ -11,3 +11,5 @@ dist
 .wrangler
 /.gemini/
 /supabase/
+supabase/
+
