@@ -1,4 +1,10 @@
-import { formatDate, formatPHP, getEffectiveScheduleStatus } from "../lib/loanMath";
+import {
+  allocateWaterfall,
+  formatDate,
+  formatPHP,
+  getEffectiveScheduleStatus,
+  getWaterfallStatus,
+} from "../lib/loanMath";
 import type { PaymentRow, PaymentScheduleRow } from "../types/database";
 import { StatusBadge } from "./StatusBadge";
 
@@ -11,10 +17,10 @@ const METHOD_LABELS: Record<PaymentRow["method"], string> = {
 
 export function ScheduleTable({
   schedule,
-  onSelectInstallment,
+  totalPaid = 0,
 }: {
   schedule: PaymentScheduleRow[];
-  onSelectInstallment?: (row: PaymentScheduleRow) => void;
+  totalPaid?: number;
 }) {
   if (schedule.length === 0) {
     return (
@@ -24,6 +30,14 @@ export function ScheduleTable({
     );
   }
 
+  const allocations = allocateWaterfall(
+    schedule.map((row) => ({
+      installmentNumber: row.installment_number,
+      amountDue: Number(row.amount_due),
+    })),
+    totalPaid,
+  );
+
   return (
     <div className="ui-card overflow-x-auto">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -32,13 +46,21 @@ export function ScheduleTable({
             <th className="px-4 py-3">#</th>
             <th className="px-4 py-3">Due date</th>
             <th className="px-4 py-3 text-right">Amount due</th>
+            <th className="px-4 py-3 text-right">Paid</th>
+            <th className="px-4 py-3 text-right">Remaining</th>
             <th className="px-4 py-3">Status</th>
-            {onSelectInstallment && <th className="px-4 py-3 text-right">Action</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {schedule.map((row) => {
-            const effectiveStatus = getEffectiveScheduleStatus(row.status, row.due_date);
+            const allocation = allocations.get(row.installment_number) ?? {
+              paid: 0,
+              remaining: Number(row.amount_due),
+            };
+            const effectiveStatus = getEffectiveScheduleStatus(
+              getWaterfallStatus(allocation),
+              row.due_date,
+            );
             const isOverdue = effectiveStatus === "overdue";
             return (
               <tr
@@ -54,24 +76,19 @@ export function ScheduleTable({
                 <td className="px-4 py-3 text-right font-medium text-slate-950 tabular-nums">
                   {formatPHP(Number(row.amount_due))}
                 </td>
+                <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
+                  {formatPHP(allocation.paid)}
+                </td>
+                <td
+                  className={`px-4 py-3 text-right font-medium tabular-nums ${
+                    allocation.remaining > 0 ? "text-slate-950" : "text-slate-400"
+                  }`}
+                >
+                  {formatPHP(allocation.remaining)}
+                </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={effectiveStatus} />
                 </td>
-                {onSelectInstallment && (
-                  <td className="px-4 py-3 text-right">
-                    {effectiveStatus !== "paid" ? (
-                      <button
-                        type="button"
-                        onClick={() => onSelectInstallment(row)}
-                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-2xs transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
-                      >
-                        Record payment
-                      </button>
-                    ) : (
-                      <span className="text-xs font-medium text-slate-400">Settled</span>
-                    )}
-                  </td>
-                )}
               </tr>
             );
           })}

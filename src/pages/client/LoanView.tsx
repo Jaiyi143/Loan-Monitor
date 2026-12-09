@@ -101,7 +101,7 @@ export function ClientLoanView() {
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-slate-950">Monthly Schedule</h2>
-        <ScheduleTable schedule={schedule} />
+        <ScheduleTable schedule={schedule} totalPaid={totalPaid} />
       </section>
 
       <section className="space-y-3">

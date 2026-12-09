@@ -12,4 +12,6 @@ dist
 /.gemini/
 /supabase/
 supabase/
+/backup/
+
 

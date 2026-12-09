@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addMonthsIso,
+  allocateWaterfall,
   formatPHP,
   generateFlatMonthlySchedule,
   getEffectiveScheduleStatus,
+  getWaterfallStatus,
   toCsv,
 } from "./loanMath";
 
@@ -54,6 +56,38 @@ describe("getEffectiveScheduleStatus", () => {
     expect(getEffectiveScheduleStatus("partial", "2026-11-25", "2026-11-26")).toBe("overdue");
     expect(getEffectiveScheduleStatus("paid", "2026-11-25", "2026-11-26")).toBe("paid");
     expect(getEffectiveScheduleStatus("pending", "2026-11-26", "2026-11-26")).toBe("pending");
+  });
+});
+
+describe("allocateWaterfall", () => {
+  const schedule = [
+    { installmentNumber: 1, amountDue: 100 },
+    { installmentNumber: 2, amountDue: 100 },
+    { installmentNumber: 3, amountDue: 100 },
+  ];
+
+  it("reduces only the current month and leaves later months untouched", () => {
+    const allocation = allocateWaterfall(schedule, 40);
+
+    expect(allocation.get(1)).toEqual({ paid: 40, remaining: 60 });
+    expect(allocation.get(2)).toEqual({ paid: 0, remaining: 100 });
+    expect(allocation.get(3)).toEqual({ paid: 0, remaining: 100 });
+    expect(getWaterfallStatus(allocation.get(1)!)).toBe("partial");
+  });
+
+  it("moves to the next month only after the current month is fully paid", () => {
+    const allocation = allocateWaterfall(schedule, 150);
+
+    expect(allocation.get(1)).toEqual({ paid: 100, remaining: 0 });
+    expect(allocation.get(2)).toEqual({ paid: 50, remaining: 50 });
+    expect(allocation.get(3)).toEqual({ paid: 0, remaining: 100 });
+    expect(getWaterfallStatus(allocation.get(2)!)).toBe("partial");
+  });
+
+  it("never allocates more than the schedule total", () => {
+    const allocation = allocateWaterfall([{ installmentNumber: 1, amountDue: 100 }], 150);
+
+    expect(allocation.get(1)).toEqual({ paid: 100, remaining: 0 });
   });
 });
 

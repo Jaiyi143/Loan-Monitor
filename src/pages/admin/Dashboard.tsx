@@ -4,6 +4,17 @@ import { PaymentQrSection } from "../../components/PaymentQrSection";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatPHP } from "../../lib/loanMath";
+import type { EffectiveLoanStatus, LoanSummary } from "../../types/database";
+
+type AttentionGroup = {
+  clientId: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string | null;
+  loans: LoanSummary[];
+  totalRemaining: number;
+  effectiveStatus: EffectiveLoanStatus;
+};
 
 export function AdminDashboard() {
   const { loans, loading, error } = useLoanSummaries();
@@ -26,6 +37,36 @@ export function AdminDashboard() {
       return (a.next_due_date ?? "9999-12-31").localeCompare(b.next_due_date ?? "9999-12-31");
     })
     .slice(0, 8);
+
+  const attentionGroups = Array.from(
+    attentionList
+      .reduce((map, loan) => {
+        const group = map.get(loan.client_id);
+        if (group) {
+          group.loans.push(loan);
+        } else {
+          map.set(loan.client_id, {
+            clientId: loan.client_id,
+            clientName: loan.client_name,
+            clientEmail: loan.client_email,
+            clientPhone: loan.client_phone,
+            loans: [loan],
+            totalRemaining: 0,
+            effectiveStatus: loan.effective_status,
+          });
+        }
+        return map;
+      }, new Map<string, AttentionGroup>())
+      .values(),
+  ).map((group) => ({
+    ...group,
+    totalRemaining: group.loans.reduce((sum, loan) => sum + Number(loan.remaining_balance), 0),
+    effectiveStatus: group.loans.some((loan) => loan.effective_status === "overdue")
+      ? ("overdue" as const)
+      : group.loans.some((loan) => loan.effective_status === "defaulted")
+        ? ("defaulted" as const)
+        : ("active" as const),
+  }));
 
   return (
     <div className="space-y-6">
@@ -154,39 +195,69 @@ export function AdminDashboard() {
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50/90 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Loan</th>
                   <th className="px-4 py-3">Next due</th>
                   <th className="px-4 py-3 text-right">Paid</th>
                   <th className="px-4 py-3 text-right">Remaining</th>
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {attentionList.map((loan) => (
-                  <tr key={loan.id} className="transition-colors duration-150 hover:bg-slate-50/80">
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      <Link
-                        to={`/admin/loans/${loan.id}`}
-                        className="hover:text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
-                      >
-                        {loan.client_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700 tabular-nums">
-                      {formatDate(loan.next_due_date)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
-                      {formatPHP(Number(loan.total_paid))}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-950 tabular-nums">
-                      {formatPHP(Number(loan.remaining_balance))}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={loan.effective_status} />
+              {attentionGroups.map((group) => (
+                <tbody key={group.clientId} className="divide-y divide-slate-100">
+                  <tr className="bg-slate-50/80">
+                    <td colSpan={5} className="px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-slate-950">{group.clientName}</div>
+                          <div className="text-xs font-normal text-slate-500">
+                            {group.clientEmail}
+                            {group.clientPhone ? ` · ${group.clientPhone}` : ""}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-medium text-slate-700">
+                            {group.loans.length} {group.loans.length === 1 ? "loan" : "loans"}
+                          </span>
+                          <span>
+                            Remaining{" "}
+                            <span className="font-semibold text-slate-950 tabular-nums">
+                              {formatPHP(group.totalRemaining)}
+                            </span>
+                          </span>
+                          <StatusBadge status={group.effectiveStatus} />
+                        </div>
+                      </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                  {group.loans.map((loan) => (
+                    <tr key={loan.id} className="transition-colors duration-150 hover:bg-slate-50/80">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        <Link
+                          to={`/admin/loans/${loan.id}`}
+                          className="hover:text-blue-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded"
+                        >
+                          {formatDate(loan.start_date)}
+                        </Link>
+                        <div className="text-xs font-normal text-slate-500">
+                          {formatPHP(Number(loan.principal))} · {loan.term_months} mo
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700 tabular-nums">
+                        {formatDate(loan.next_due_date)}
+                      </td>
+                      <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
+                        {formatPHP(Number(loan.total_paid))}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-950 tabular-nums">
+                        {formatPHP(Number(loan.remaining_balance))}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={loan.effective_status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </div>
         )}

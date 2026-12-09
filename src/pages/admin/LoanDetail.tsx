@@ -1,19 +1,18 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { PaymentsTable, ScheduleTable } from "../../components/LoanTables";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanDetail } from "../../hooks/useLoans";
-import { formatDate, formatInterestRate, formatPHP, todayIsoDate } from "../../lib/loanMath";
+import { allocateWaterfall, formatDate, formatInterestRate, formatPHP, todayIsoDate } from "../../lib/loanMath";
 import { supabase } from "../../lib/supabase";
-import type { LoanStatus, PaymentMethod, PaymentScheduleRow } from "../../types/database";
+import type { LoanStatus, PaymentMethod } from "../../types/database";
 
 export function AdminLoanDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { loan, schedule, payments, loading, error, reload } = useLoanDetail(id);
 
-  const [scheduleId, setScheduleId] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
   const [paidOn, setPaidOn] = useState<string>(todayIsoDate());
   const [method, setMethod] = useState<PaymentMethod>("gcash");
@@ -22,23 +21,47 @@ export function AdminLoanDetail() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const handleSelectInstallment = (row: PaymentScheduleRow) => {
-    setScheduleId(row.id);
-    setAmount(String(row.amount_due));
-    setActionError(null);
-  };
+  const allocations = allocateWaterfall(
+    schedule.map((row) => ({
+      installmentNumber: row.installment_number,
+      amountDue: Number(row.amount_due),
+    })),
+    Number(loan?.total_paid ?? 0),
+  );
+  const nextInstallment = [...schedule]
+    .sort((a, b) => a.installment_number - b.installment_number)
+    .find((row) => (allocations.get(row.installment_number)?.remaining ?? 0) > 0);
+  const nextRemaining = nextInstallment
+    ? (allocations.get(nextInstallment.installment_number)?.remaining ?? 0)
+    : 0;
+
+  useEffect(() => {
+    setAmount(nextInstallment ? String(nextRemaining) : "");
+  }, [nextInstallment?.id, nextRemaining]);
 
   const handleRecordPayment = async (e: FormEvent) => {
     e.preventDefault();
     if (!loan || pendingAction) return;
+
+    const paymentAmount = Number(amount);
+    const maxPayment = Math.max(0, Number(loan.remaining_balance));
+    if (!(paymentAmount > 0)) {
+      setActionError("Enter an amount greater than zero.");
+      return;
+    }
+    if (paymentAmount > maxPayment + 0.001) {
+      setActionError(`The most you can record is ${formatPHP(maxPayment)}.`);
+      return;
+    }
+
     setActionError(null);
     setNotice(null);
     setPendingAction("payment");
 
     const { error: rpcError } = await supabase.rpc("record_payment", {
       p_loan_id: loan.id,
-      p_schedule_id: scheduleId || null,
-      p_amount: Number(amount),
+      p_schedule_id: null,
+      p_amount: paymentAmount,
       p_paid_on: paidOn,
       p_method: method,
       p_reference: reference.trim() || null,
@@ -50,7 +73,6 @@ export function AdminLoanDetail() {
       return;
     }
 
-    setScheduleId("");
     setAmount("");
     setReference("");
     setNotice("Payment recorded.");
@@ -122,7 +144,6 @@ export function AdminLoanDetail() {
     );
   }
 
-  const openInstallments = schedule.filter((s) => s.status !== "paid");
   const totalPayable = Number(loan.total_payable);
   const totalPaid = Number(loan.total_paid);
   const pct = totalPayable > 0 ? Math.min(100, Math.round((totalPaid / totalPayable) * 100)) : 0;
@@ -228,31 +249,33 @@ export function AdminLoanDetail() {
 
       <form onSubmit={handleRecordPayment} className="ui-card p-5 sm:p-6">
         <h2 className="text-base font-semibold text-slate-950">Record Payment</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
-            <label htmlFor="pay-schedule" className="block text-xs font-medium text-slate-700">
-              Installment (optional)
-            </label>
-            <select
-              id="pay-schedule"
-              value={scheduleId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                setScheduleId(nextId);
-                const match = schedule.find((s) => s.id === nextId);
-                if (match && !amount) setAmount(String(match.amount_due));
-              }}
-              className="ui-input"
-            >
-              <option value="">General payment (oldest installments first)</option>
-              {openInstallments.map((s) => (
-                <option key={s.id} value={s.id}>
-                  #{s.installment_number} · {formatDate(s.due_date)} ({formatPHP(Number(s.amount_due))})
-                </option>
-              ))}
-            </select>
-          </div>
 
+        {nextInstallment ? (
+          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-semibold text-slate-950">
+                Month {nextInstallment.installment_number}
+              </span>
+              <span>· Due {formatDate(nextInstallment.due_date)}</span>
+              <span>
+                · Remaining{" "}
+                <span className="font-semibold text-slate-950 tabular-nums">
+                  {formatPHP(nextRemaining)}
+                </span>
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Payments clear the earliest unpaid month first. A partial amount reduces this month;
+              the next month starts only after it is fully paid.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+            All installments are settled. No payment is needed.
+          </div>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="pay-amount" className="block text-xs font-medium text-slate-700">
               Amount (₱)
@@ -262,6 +285,7 @@ export function AdminLoanDetail() {
               type="number"
               step="0.01"
               min="0.01"
+              max={Number(loan.remaining_balance) > 0 ? Number(loan.remaining_balance) : undefined}
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -317,7 +341,7 @@ export function AdminLoanDetail() {
         <div className="mt-4 flex justify-end">
           <button
             type="submit"
-            disabled={pendingAction !== null}
+            disabled={pendingAction !== null || !nextInstallment}
             aria-busy={pendingAction === "payment"}
             className="ui-btn-primary"
           >
@@ -328,7 +352,7 @@ export function AdminLoanDetail() {
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-slate-950">Payment Schedule</h2>
-        <ScheduleTable schedule={schedule} onSelectInstallment={handleSelectInstallment} />
+        <ScheduleTable schedule={schedule} totalPaid={totalPaid} />
       </section>
 
       <section className="space-y-3">
