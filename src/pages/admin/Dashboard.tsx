@@ -4,6 +4,7 @@ import { PaymentQrSection } from "../../components/PaymentQrSection";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatPHP } from "../../lib/loanMath";
+import { groupLoansByClient } from "../../lib/groupLoansByClient";
 import type { EffectiveLoanStatus, LoanSummary } from "../../types/database";
 
 type AttentionGroup = {
@@ -38,29 +39,9 @@ export function AdminDashboard() {
     })
     .slice(0, 8);
 
-  const attentionGroups = Array.from(
-    attentionList
-      .reduce((map, loan) => {
-        const group = map.get(loan.client_id);
-        if (group) {
-          group.loans.push(loan);
-        } else {
-          map.set(loan.client_id, {
-            clientId: loan.client_id,
-            clientName: loan.client_name,
-            clientEmail: loan.client_email,
-            clientPhone: loan.client_phone,
-            loans: [loan],
-            totalRemaining: 0,
-            effectiveStatus: loan.effective_status,
-          });
-        }
-        return map;
-      }, new Map<string, AttentionGroup>())
-      .values(),
-  ).map((group) => ({
+  const baseGroups = groupLoansByClient(attentionList);
+  const attentionGroups: AttentionGroup[] = baseGroups.map((group) => ({
     ...group,
-    totalRemaining: group.loans.reduce((sum, loan) => sum + Number(loan.remaining_balance), 0),
     effectiveStatus: group.loans.some((loan) => loan.effective_status === "overdue")
       ? ("overdue" as const)
       : group.loans.some((loan) => loan.effective_status === "defaulted")

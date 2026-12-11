@@ -4,17 +4,8 @@ import { ChevronDown, ChevronRight, Download, Plus, Search } from "lucide-react"
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanSummaries } from "../../hooks/useLoans";
 import { formatDate, formatInterestRate, formatPHP, toCsv } from "../../lib/loanMath";
-import type { EffectiveLoanStatus, LoanSummary } from "../../types/database";
-
-type ClientLoanGroup = {
-  clientId: string;
-  clientName: string;
-  clientEmail: string;
-  clientPhone: string | null;
-  loans: LoanSummary[];
-  loanCount: number;
-  totalRemaining: number;
-};
+import { groupLoansByClient } from "../../lib/groupLoansByClient";
+import type { EffectiveLoanStatus } from "../../types/database";
 
 const FILTERS: { value: "all" | EffectiveLoanStatus; label: string }[] = [
   { value: "all", label: "All" },
@@ -41,33 +32,7 @@ export function AdminLoans() {
     );
   });
 
-  const groups = Array.from(
-    visible
-      .reduce((map, loan) => {
-        const group = map.get(loan.client_id);
-        if (group) {
-          group.loans.push(loan);
-        } else {
-          map.set(loan.client_id, {
-            clientId: loan.client_id,
-            clientName: loan.client_name,
-            clientEmail: loan.client_email,
-            clientPhone: loan.client_phone,
-            loans: [loan],
-            loanCount: 0,
-            totalRemaining: 0,
-          });
-        }
-        return map;
-      }, new Map<string, ClientLoanGroup>())
-      .values(),
-  )
-    .map((group) => ({
-      ...group,
-      loanCount: group.loans.length,
-      totalRemaining: group.loans.reduce((sum, loan) => sum + Number(loan.remaining_balance), 0),
-    }))
-    .sort((a, b) => a.clientName.localeCompare(b.clientName));
+  const groups = groupLoansByClient(visible);
 
   const allExpanded =
     groups.length > 0 && groups.every((group) => expandedClients.has(group.clientId));

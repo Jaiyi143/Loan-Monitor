@@ -86,42 +86,43 @@ export function getEffectiveScheduleStatus(
 
 export interface AllocatableInstallment {
   installmentNumber: number;
-  amountDue: number;
+  amountDueCents: number;
 }
 
 export interface InstallmentAllocation {
-  paid: number;
-  remaining: number;
+  paidCents: number;
+  remainingCents: number;
 }
 
 /**
  * Fill installments in order. A partial payment reduces only the current
  * installment; later installments stay untouched until it is fully paid.
+ * All amounts are in integer cents to avoid floating-point drift.
  */
 export function allocateWaterfall(
   installments: AllocatableInstallment[],
-  totalPaid: number,
+  totalPaidCents: number,
 ): Map<number, InstallmentAllocation> {
   const ordered = [...installments].sort((a, b) => a.installmentNumber - b.installmentNumber);
-  let poolCents = Math.max(0, Math.round(totalPaid * 100));
+  let poolCents = Math.max(0, totalPaidCents);
   const allocations = new Map<number, InstallmentAllocation>();
 
   for (const installment of ordered) {
-    const dueCents = Math.max(0, Math.round(installment.amountDue * 100));
+    const dueCents = Math.max(0, installment.amountDueCents);
     const appliedCents = Math.min(poolCents, dueCents);
     poolCents -= appliedCents;
     allocations.set(installment.installmentNumber, {
-      paid: appliedCents / 100,
-      remaining: (dueCents - appliedCents) / 100,
+      paidCents: appliedCents,
+      remainingCents: dueCents - appliedCents,
     });
   }
 
   return allocations;
 }
 
-export function getWaterfallStatus({ paid, remaining }: InstallmentAllocation): ScheduleStatus {
-  if (remaining <= 0) return "paid";
-  if (paid > 0) return "partial";
+export function getAllocationStatus({ paidCents, remainingCents }: InstallmentAllocation): ScheduleStatus {
+  if (remainingCents <= 0) return "paid";
+  if (paidCents > 0) return "partial";
   return "pending";
 }
 

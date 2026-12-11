@@ -4,8 +4,8 @@ import {
   allocateWaterfall,
   formatPHP,
   generateFlatMonthlySchedule,
+  getAllocationStatus,
   getEffectiveScheduleStatus,
-  getWaterfallStatus,
   toCsv,
 } from "./loanMath";
 
@@ -61,33 +61,50 @@ describe("getEffectiveScheduleStatus", () => {
 
 describe("allocateWaterfall", () => {
   const schedule = [
-    { installmentNumber: 1, amountDue: 100 },
-    { installmentNumber: 2, amountDue: 100 },
-    { installmentNumber: 3, amountDue: 100 },
+    { installmentNumber: 1, amountDueCents: 10000 },
+    { installmentNumber: 2, amountDueCents: 10000 },
+    { installmentNumber: 3, amountDueCents: 10000 },
   ];
 
   it("reduces only the current month and leaves later months untouched", () => {
-    const allocation = allocateWaterfall(schedule, 40);
+    const allocation = allocateWaterfall(schedule, 4000);
 
-    expect(allocation.get(1)).toEqual({ paid: 40, remaining: 60 });
-    expect(allocation.get(2)).toEqual({ paid: 0, remaining: 100 });
-    expect(allocation.get(3)).toEqual({ paid: 0, remaining: 100 });
-    expect(getWaterfallStatus(allocation.get(1)!)).toBe("partial");
+    expect(allocation.get(1)).toEqual({ paidCents: 4000, remainingCents: 6000 });
+    expect(allocation.get(2)).toEqual({ paidCents: 0, remainingCents: 10000 });
+    expect(allocation.get(3)).toEqual({ paidCents: 0, remainingCents: 10000 });
+    expect(getAllocationStatus(allocation.get(1)!)).toBe("partial");
   });
 
   it("moves to the next month only after the current month is fully paid", () => {
-    const allocation = allocateWaterfall(schedule, 150);
+    const allocation = allocateWaterfall(schedule, 15000);
 
-    expect(allocation.get(1)).toEqual({ paid: 100, remaining: 0 });
-    expect(allocation.get(2)).toEqual({ paid: 50, remaining: 50 });
-    expect(allocation.get(3)).toEqual({ paid: 0, remaining: 100 });
-    expect(getWaterfallStatus(allocation.get(2)!)).toBe("partial");
+    expect(allocation.get(1)).toEqual({ paidCents: 10000, remainingCents: 0 });
+    expect(allocation.get(2)).toEqual({ paidCents: 5000, remainingCents: 5000 });
+    expect(allocation.get(3)).toEqual({ paidCents: 0, remainingCents: 10000 });
+    expect(getAllocationStatus(allocation.get(2)!)).toBe("partial");
   });
 
   it("never allocates more than the schedule total", () => {
-    const allocation = allocateWaterfall([{ installmentNumber: 1, amountDue: 100 }], 150);
+    const allocation = allocateWaterfall([{ installmentNumber: 1, amountDueCents: 10000 }], 15000);
 
-    expect(allocation.get(1)).toEqual({ paid: 100, remaining: 0 });
+    expect(allocation.get(1)).toEqual({ paidCents: 10000, remainingCents: 0 });
+  });
+});
+
+describe("getAllocationStatus", () => {
+  it("returns paid when remainingCents is zero or negative", () => {
+    expect(getAllocationStatus({ paidCents: 10000, remainingCents: 0 })).toBe("paid");
+    expect(getAllocationStatus({ paidCents: 10000, remainingCents: -1 })).toBe("paid");
+  });
+
+  it("returns partial when paidCents > 0 and remainingCents > 0", () => {
+    expect(getAllocationStatus({ paidCents: 1, remainingCents: 9999 })).toBe("partial");
+    expect(getAllocationStatus({ paidCents: 5000, remainingCents: 5000 })).toBe("partial");
+  });
+
+  it("returns pending when paidCents is zero and remainingCents > 0", () => {
+    expect(getAllocationStatus({ paidCents: 0, remainingCents: 10000 })).toBe("pending");
+    expect(getAllocationStatus({ paidCents: 0, remainingCents: 1 })).toBe("pending");
   });
 });
 

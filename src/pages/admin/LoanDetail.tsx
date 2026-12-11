@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Info, Trash2 } from "lucide-react";
 import { PaymentsTable, ScheduleTable } from "../../components/LoanTables";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useLoanDetail } from "../../hooks/useLoans";
@@ -21,23 +21,24 @@ export function AdminLoanDetail() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const totalPaidCents = Math.round(Number(loan?.total_paid ?? 0) * 100);
   const allocations = allocateWaterfall(
     schedule.map((row) => ({
       installmentNumber: row.installment_number,
-      amountDue: Number(row.amount_due),
+      amountDueCents: Math.round(Number(row.amount_due) * 100),
     })),
-    Number(loan?.total_paid ?? 0),
+    totalPaidCents,
   );
   const nextInstallment = [...schedule]
     .sort((a, b) => a.installment_number - b.installment_number)
-    .find((row) => (allocations.get(row.installment_number)?.remaining ?? 0) > 0);
-  const nextRemaining = nextInstallment
-    ? (allocations.get(nextInstallment.installment_number)?.remaining ?? 0)
+    .find((row) => (allocations.get(row.installment_number)?.remainingCents ?? 0) > 0);
+  const nextRemainingCents = nextInstallment
+    ? (allocations.get(nextInstallment.installment_number)?.remainingCents ?? 0)
     : 0;
 
   useEffect(() => {
-    setAmount(nextInstallment ? String(nextRemaining) : "");
-  }, [nextInstallment?.id, nextRemaining]);
+    setAmount(nextInstallment ? String(nextRemainingCents / 100) : "");
+  }, [nextInstallment?.installment_number, nextRemainingCents]);
 
   const handleRecordPayment = async (e: FormEvent) => {
     e.preventDefault();
@@ -260,13 +261,17 @@ export function AdminLoanDetail() {
               <span>
                 · Remaining{" "}
                 <span className="font-semibold text-slate-950 tabular-nums">
-                  {formatPHP(nextRemaining)}
+                  {formatPHP(nextRemainingCents / 100)}
                 </span>
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
               Payments clear the earliest unpaid month first. A partial amount reduces this month;
               the next month starts only after it is fully paid.
+            </p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
+              <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Applied to the earliest unpaid month at time of recording.</span>
             </p>
           </div>
         ) : (
@@ -288,7 +293,15 @@ export function AdminLoanDetail() {
               max={Number(loan.remaining_balance) > 0 ? Number(loan.remaining_balance) : undefined}
               required
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                const max = Number(loan.remaining_balance);
+                if (!Number.isNaN(val) && val > max) {
+                  setAmount(String(max));
+                } else {
+                  setAmount(e.target.value);
+                }
+              }}
               className="ui-input tabular-nums"
             />
           </div>

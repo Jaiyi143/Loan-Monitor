@@ -2,8 +2,8 @@ import {
   allocateWaterfall,
   formatDate,
   formatPHP,
+  getAllocationStatus,
   getEffectiveScheduleStatus,
-  getWaterfallStatus,
 } from "../lib/loanMath";
 import type { PaymentRow, PaymentScheduleRow } from "../types/database";
 import { StatusBadge } from "./StatusBadge";
@@ -30,12 +30,13 @@ export function ScheduleTable({
     );
   }
 
+  const totalPaidCents = Math.round(totalPaid * 100);
   const allocations = allocateWaterfall(
     schedule.map((row) => ({
       installmentNumber: row.installment_number,
-      amountDue: Number(row.amount_due),
+      amountDueCents: Math.round(Number(row.amount_due) * 100),
     })),
-    totalPaid,
+    totalPaidCents,
   );
 
   return (
@@ -54,11 +55,11 @@ export function ScheduleTable({
         <tbody className="divide-y divide-slate-100">
           {schedule.map((row) => {
             const allocation = allocations.get(row.installment_number) ?? {
-              paid: 0,
-              remaining: Number(row.amount_due),
+              paidCents: 0,
+              remainingCents: Math.round(Number(row.amount_due) * 100),
             };
             const effectiveStatus = getEffectiveScheduleStatus(
-              getWaterfallStatus(allocation),
+              getAllocationStatus(allocation),
               row.due_date,
             );
             const isOverdue = effectiveStatus === "overdue";
@@ -77,14 +78,14 @@ export function ScheduleTable({
                   {formatPHP(Number(row.amount_due))}
                 </td>
                 <td className="px-4 py-3 text-right text-emerald-700 tabular-nums">
-                  {formatPHP(allocation.paid)}
+                  {formatPHP(allocation.paidCents / 100)}
                 </td>
                 <td
                   className={`px-4 py-3 text-right font-medium tabular-nums ${
-                    allocation.remaining > 0 ? "text-slate-950" : "text-slate-400"
+                    allocation.remainingCents > 0 ? "text-slate-950" : "text-slate-400"
                   }`}
                 >
-                  {formatPHP(allocation.remaining)}
+                  {formatPHP(allocation.remainingCents / 100)}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={effectiveStatus} />
